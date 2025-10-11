@@ -110,7 +110,7 @@ function Friend({ friend, onSelection, selectedFriend }) {
   const isSelected = selectedFriend?.id === friend.id;
   return (
     <li className={isSelected ? "selected" : ""}>
-      <img src={friend.image} alt={friend.name} />
+      <img className="friend-img" src={friend.image} alt={friend.name} />
       <h3>{friend.name}</h3>
       {friend.balance > 0 && (
         <p className="green">
@@ -141,7 +141,7 @@ function AddFriendForm({ onAddFriend }) {
     const newFriend = {
       id,
       name,
-      image: `${image}?=${id}`,
+      image: image.startsWith("data:") ? image : `${image}?=${id}`,
       balance: 0,
     };
 
@@ -162,9 +162,21 @@ function AddFriendForm({ onAddFriend }) {
 
       <label>🌆Image URL</label>
       <input
-        value={image}
-        type="text"
-        onChange={(e) => setImage(e.target.value)}
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          if (file.size > 2 * 1024 * 1024) {
+            alert("File too big!");
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onloadend = () => setImage(reader.result);
+          reader.readAsDataURL(file);
+        }}
       />
 
       <Button>Add</Button>
@@ -205,34 +217,33 @@ function SplitBillForm({ selectedFriend, onSplitBill }) {
       />
 
       <label>👤Your expense</label>
-  <input
-  type="text"
-  value={paidByUser}
-  onChange={(e) => {
-    const english = toEnglishDigits(e.target.value.trim());
-    if (english === "") {
-      setPaidByUser("");
-      return;
-    }
-    const num = Number(english);
-    if (Number.isNaN(num)) return;
-    if (bill !== "" && num > bill) return;
-    setPaidByUser(num);
-  }}
-/>
-
+      <input
+        type="text"
+        value={paidByUser}
+        onChange={(e) => {
+          const english = toEnglishDigits(e.target.value.trim());
+          if (english === "") {
+            setPaidByUser("");
+            return;
+          }
+          const num = Number(english);
+          if (Number.isNaN(num)) return;
+          if (bill !== "" && num > bill) return;
+          setPaidByUser(num);
+        }}
+      />
 
       <label>👥{selectedFriend.name}'s expense</label>
       <input type="text" disabled value={paidByFriend} />
 
       <label>🤑Who is paying the bill?</label>
       <select
-  value={whoIsPaying}
-  onChange={(e) => setWhoIsPaying(e.target.value)}
->
-  <option value="user">You</option>
-  <option value="friend">{selectedFriend.name}</option>
-</select>
+        value={whoIsPaying}
+        onChange={(e) => setWhoIsPaying(e.target.value)}
+      >
+        <option value="user">You</option>
+        <option value="friend">{selectedFriend.name}</option>
+      </select>
 
       <Button>Split</Button>
     </form>
