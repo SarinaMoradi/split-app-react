@@ -1,5 +1,12 @@
 import { useState } from "react";
 
+function toEnglishDigits(str) {
+  if (typeof str !== "string") return str;
+  return str
+    .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+}
+
 const initialFriends = [
   {
     id: 118836,
@@ -50,7 +57,7 @@ function App() {
           : friend
       )
     );
-    setSelectedFriend(null)
+    setSelectedFriend(null);
   }
 
   return (
@@ -185,31 +192,47 @@ function SplitBillForm({ selectedFriend, onSplitBill }) {
       <input
         type="text"
         value={bill}
-        onChange={(e) => setBill(Number(e.target.value))}
+        onChange={(e) => {
+          const english = toEnglishDigits(e.target.value.trim());
+          if (english === "") {
+            setBill("");
+            return;
+          }
+          const num = Number(english);
+          if (Number.isNaN(num)) return;
+          setBill(num);
+        }}
       />
 
       <label>👤Your expense</label>
-      <input
-        type="text"
-        value={paidByUser}
-        onChange={(e) =>
-          setPaidByUser(
-            Number(e.target.value) > bill ? paidByUser : Number(e.target.value)
-          )
-        }
-      />
+  <input
+  type="text"
+  value={paidByUser}
+  onChange={(e) => {
+    const english = toEnglishDigits(e.target.value.trim());
+    if (english === "") {
+      setPaidByUser("");
+      return;
+    }
+    const num = Number(english);
+    if (Number.isNaN(num)) return;
+    if (bill !== "" && num > bill) return;
+    setPaidByUser(num);
+  }}
+/>
+
 
       <label>👥{selectedFriend.name}'s expense</label>
       <input type="text" disabled value={paidByFriend} />
 
       <label>🤑Who is paying the bill?</label>
       <select
-        value={whoIsPaying}
-        onChange={(e) => setWhoIsPaying(Number(e.target.value))}
-      >
-        <option>You</option>
-        <option>{selectedFriend.name}</option>
-      </select>
+  value={whoIsPaying}
+  onChange={(e) => setWhoIsPaying(e.target.value)}
+>
+  <option value="user">You</option>
+  <option value="friend">{selectedFriend.name}</option>
+</select>
 
       <Button>Split</Button>
     </form>
